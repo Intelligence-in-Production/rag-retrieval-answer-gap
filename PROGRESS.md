@@ -4,3 +4,4 @@
 - Phase 1 implemented. Locked Python package, structured JSON events, Make, Compose and CI workflow. Qdrant collections endpoint and generator tested locally. Hosted CI has not run. Software licensing remains an owner decision.
 - Vertical slice completed. Two 3M reports, five real development IDs and a [manually reviewed trace](results/REPORT.md). Page BM25 minimizes dependencies and exposes evidence provenance. Qdrant is reserved for dense retrieval. Local CPU inference avoids paid API usage.
 - Next, verify sources and inspect statement segmentation and period mismatches on development data. Add controlled oracle runs and numerical grading before scaling. No full benchmark, external publication or deployment recommendation.
+- README replication check. Documented the CPU workflow and separated optional Qdrant setup. Run `a4266a9ed0b148769a4495972009d070` reproduced the five rankings, zero annotated hits at K=2 and four abstentions. Four tests and lint passed.
