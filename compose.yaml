@@ -1,0 +1,13 @@
+services:
+  generator:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
+    profiles: ["local"]
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["./data/raw:/models:ro"]
+    command: ["-m","/models/qwen3.gguf","--alias","qwen3-0.6b-q4_k_m","--host","0.0.0.0","-t","4","-c","8192","-np","1","--reasoning","off"]
+  qdrant:
+    image: qdrant/qdrant:v1.13.6@sha256:bd67306b6cc77c98122cada2321eb60b20d00b19d26cb61c86681e7bd5951498
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: ["vectors:/qdrant/storage"]
+volumes:
+  vectors:

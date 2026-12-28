@@ -1,0 +1,12 @@
+[project]
+name = "rag-gap"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["pymupdf==1.26.5","pydantic==2.12.5","rank-bm25==0.2.2","httpx==0.28.1","pyyaml==6.0.3","python-dotenv==1.2.1"]
+
+[dependency-groups]
+dev = ["pytest==9.0.2","ruff==0.14.10"]
+
+[build-system]
+requires = ["uv_build==0.9.18"]
+build-backend = "uv_build"

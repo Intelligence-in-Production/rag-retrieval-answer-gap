@@ -1,0 +1,14 @@
+# Literature review · evidence register
+
+This is an engineering replication and case study. No novelty claim. The network denied access to the original papers. The first three entries use project repositories. Numerical findings are withheld pending verification against the papers. The last three are reading questions from the brief, with methods, model lists, datasets, results and limitations still to verify.
+
+| Study and source | Question and design | Evidence status and relevance |
+|---|---|---|
+| [FinanceBench](https://arxiv.org/abs/2311.11944) · [authors' README](https://github.com/FinancialDiets/FinanceBench) | Can models answer financial questions from filings? Human review of financial QA with retrieval and long-context variants including GPT-4 Turbo and Llama 2. | Authors describe incorrect answers and refusals. Their sample cannot isolate the effect of K. We pair each question across rank prefixes and keep abstentions visible. |
+| [The Power of Noise](https://arxiv.org/abs/2401.14887) · [replication code](https://github.com/florin-git/The-Power-of-Noise) | Does passage composition affect QA? Natural Questions and Wikipedia, gold passages mixed with random or distracting passages, including Llama 2 Chat. | A counterhypothesis is that random noise can help. Verify reported direction by condition before quoting. Wikipedia passages differ from financial tables. Match token budgets and test wrong years separately. |
+| [Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/) · [authors' code](https://github.com/nelson-liu/lost-in-the-middle) | How does position change context use? NaturalQuestions multi-document QA and key-value retrieval. | Check model-specific position curves in the paper. Synthetic lookup does not require reconciling financial periods. Move the same evidence while holding length fixed. |
+| [More Documents, Same Length](https://arxiv.org/abs/2503.04388) | Can passage count be separated from token count? | Check segmentation and budget controls before adopting the design. |
+| [The Distracting Effect](https://arxiv.org/abs/2505.06914) | How is irrelevant context defined? | Check whether the labels exclude alternative valid evidence. Audit unannotated pages here. |
+| [Evaluating the Retrieval Robustness of Large Language Models](https://arxiv.org/abs/2505.21870) | How stable are models under retrieval perturbations? | Check whether comparisons control prompt and context window. Separate failure to retrieve from failure to use available evidence. |
+
+Before publication, verify titles and versions against primary sources, log relevant table and figure numbers, and search forward citations in OpenAlex for contradictory evidence on noise, position and retrieval depth. GitHub repository search alone was insufficient for this review.

@@ -1,0 +1,5 @@
+model: qwen3-0.6b-q4_k_m
+seed: 42
+temperature: 0
+top_k: 2
+max_tokens: 128
