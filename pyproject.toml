@@ -6,6 +6,11 @@ dependencies = ["pymupdf==1.26.5","pydantic==2.12.5","rank-bm25==0.2.2","httpx==
 
 [dependency-groups]
 dev = ["pytest==9.0.2","ruff==0.14.10"]
+monitor = [
+    "fastapi>=0.115",
+    "mlflow>=3.5,<4",
+    "uvicorn>=0.30",
+]
 
 [build-system]
 requires = ["uv_build==0.9.18"]

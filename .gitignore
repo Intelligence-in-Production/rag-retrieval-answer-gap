@@ -8,3 +8,6 @@ data/cache/
 results/raw/
 *.log
 .uv-cache/
+
+results/monitor/
+mlruns/

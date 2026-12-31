@@ -1,84 +1,134 @@
 # HOW DO YOU KNOW YOUR RAG SYSTEM IS FAILING IN PRODUCTION?
 
-*Measuring quality without a gold dataset*
+**Intelligence in Production · Deep Dive #001 · Detect** · [Run the demo](README.md) · [Progress](PROGRESS.md) · [Next · Act](../002-act/PLAN.md)
 
-**Deep Dive #001 · Intelligence in Production · Prerequisite to [Where to Start When Your RAG System Fails](../002-act/PLAN.md)**
+A financial assistant receives a FY2022 question, retrieves two pages from 2018 and answers confidently. Every service returned success. **What would tell your team to look at this request before a customer complains?**
 
-Write for the engineer on call and the product owner deciding whether to roll back a release. Target 2,500–3,000 words, one worked example and a reusable monitoring checklist. This post ends with a defensible estimate and a set of cases to investigate. The next post tests causes and fixes.
+Write for an engineer who owns a service and a product owner who knows what a bad answer costs. By the end they should be able to defend every signal on a small dashboard, explain what it misses and route a verified incident to the right person.
 
-## The argument
+| Decision | #001 · Detect | #002 · Act |
+| --- | --- | --- |
+| What changes? | Checks, thresholds, sampling and review capacity | A pipeline component or configuration |
+| What stays fixed? | The same requests, evidence and responses for every monitor comparison | The same cases, scoring rules and acceptance criteria |
+| What counts as progress? | More important failures found in time, at a sustainable review load | More correct, supported answers without unacceptable regressions or cost |
+| Where do we stop? | A verified symptom and replayable case | A tested change, a rollback or a reason to defer |
 
-A gold dataset is a collection of questions with trusted answers or evidence prepared in advance. A team can start monitoring without one. It can directly observe some failures, screen for others and estimate the rate of substantive errors by checking a probability sample against independent sources. If nobody can verify the answers and no authoritative outcomes exist, **the factual error rate is unknown**. Report the narrower measurements that are available.
+## 1. Define business objectives
 
-Keep three questions visible throughout the article.
+Start with the decision the user will make. Ask a domain owner to finish this sentence before opening a monitoring tool.
 
-1. **Did this request fail?** Show the violated rule or independent evidence. A detector alert alone is a lead.
-2. **How often does this happen?** Define the population, count the denominator and audit a representative sample, including apparent successes.
-3. **Did the release make it worse?** Compare like traffic, quantify uncertainty and use a concurrent control when feasible.
+> For **[task and population]**, an acceptable result is **[observable outcome]**. If **[harm]** occurs, **[owner]** must respond within **[time]**. We can review **[capacity]** cases per shift.
 
-## 1. Open with a green dashboard and a wrong year · 250 words
+Our example covers analysts asking about 3M annual filings. A useful answer addresses the requested period and supports material claims with the filing. A refusal can be appropriate when evidence is inadequate and still leave the analyst’s task unresolved. Record both outcomes. Confirm tolerances and staffing with the owner before rollout.
 
-Replay the [3M development case](../002-act/results/REPORT.md). The question asks about FY2022. The two selected pages came from the 2018 filing. The request completed. Show readers only the query, source metadata and answer first. Ask what they can prove before revealing the annotation.
+## 2. Identify failure modes
 
-- The trace establishes a period mismatch. A filing date alone is a weak detector because filings can discuss other years. Check the period covered by the cited passage and the role of each year in the question.
-- Assess whether the answer follows from the supplied text. Then independently inspect the FY2022 filing to decide whether it answers the question correctly.
-- Reveal the existing manual review. Explain why the other four abstentions deserve a separate count. An abstention may be a sensible response to inadequate context while leaving an answerable task unresolved.
+Walk through a recent complaint, a refusal and a task that looked successful. Ask what could have gone wrong even if the server returned 200. Separate the user-visible failure from its suspected cause. Include a correct control for each scenario.
 
-Label this a benchmark replay. The five examples were already inspected and cannot validate a new detector or estimate live prevalence.
+- The analyst reports a number for the wrong year. A valid comparison may also cite several years.
+- A derived figure has the wrong sign or scale. A correct result may use different units.
+- The assistant invents a cause for a change. A correct calculation can accompany a false explanation.
+- The analyst gets no useful answer. A refusal can also protect them from acting on weak evidence.
 
-## 2. Define failure before building a dashboard · 350 words
+## 3. Prioritize business risks
 
-Use a financial research assistant as the running example. Agree with the product owner which sources count, the effective date, allowable rounding, required citations, permissible refusals and consequences of a material mistake. A policy assistant would require its own contract.
+For each failure record consequence, observed frequency **with its denominator**, uncertainty, time until harm and available mitigation. Mark missing evidence as unknown. Use support incidents, expert review and product outcomes. A handful of benchmark cases cannot establish frequency.
 
-**Primary unit** — One eligible user task starting in the reporting week. Link retries and follow-ups by task ID. Freeze the task boundary, eligibility rules and outcome window before analysis. Keep timed-out and abandoned tasks in scope. Measure service reliability per request separately.
+1. Keep mandatory controls such as access checks and severe incident escalation outside any metric budget. Block or contain confirmed violations immediately.
+2. Have the owner name failures that must be detected within the response window. Require a tested path for each, including a fallback if the evaluator is unavailable.
+3. Order remaining risks by likely harm and recoverability. If credible estimates exist, compare exposure × probability of failure × impact over the same interval. Keep high-consequence unknowns on the audit list. Avoid multiplying arbitrary ordinal scores.
 
-**Primary outcome** — Share of eligible tasks with a material failure. Reviewers assign one outcome per task under a written priority rule. Record secondary issues separately.
+## 4. Map failures to candidate metrics
 
-| Outcome | Decision rule |
-|---|---|
-| Material failure | A consequential wrong or missing claim, an unsupported answer where evidence is required, an avoidable refusal, or failure to deliver within the agreed task deadline |
-| Acceptable | A correct, sufficiently complete and supported response, or an appropriate abstention or escalation under policy |
-| Unresolved | Source missing, ambiguous intent, incomplete trace or pending outcome prevents judgment |
+Write one row per decision. A **check** flags a request. A **metric** aggregates eligible checks. An **alert** asks a specific owner to act. Log other fields for drill-down. The rows below are candidates for this financial assistant.
 
-Record severity separately. A wrong dollar amount used in a filing may require immediate containment. An omitted optional detail may warrant routine review. Distinguish potentially harmful output from confirmed downstream harm.
+| Risk | Signal and denominator | Owner and first action | Blind spot |
+|---|---|---|---|
+| Wrong period | Requests with no matching filing year / single-year requests with parseable filing IDs | Analyst reviews the cited periods, starting with substantive answers | A filing can cover other years |
+| Wrong amount | Recalculation mismatches / answers with validated structured operands and units | Finance reviewer reconciles the amount with the source | Matching arithmetic can use the wrong inputs |
+| Unsupported explanation | Answers with an unsupported material claim / independently checked substantive answers | Reviewer identifies the unsupported claim and source | A faithful answer can repeat stale information |
+| Unresolved question | Explicit abstentions / completed requests | Product owner samples refusals for answerability | A safe refusal is different from an avoidable one |
+| No response | Exceptions or empty responses / attempts | On-call engineer checks service health and retries | Missing telemetry can conceal attempts |
 
-**Figure 1.** A two-by-two grid crossing support in the prompt with correctness against an independent source. Include a faithful answer based on a stale policy and a correct guess with no supporting citation. This explains why one grounding score cannot represent both properties.
+## 5. Identify monitoring blind spots
 
-## 3. Instrument the production system · 550 words
+Build a matrix of individual cases against checks. Mark **hit**, **miss**, **false alarm**, **correct silence** or **unevaluable** using an independent verdict. A detector that cannot parse the year has no verdict. Show eligible / attempted counts and the share with complete traces.
 
-Capture task and request IDs, timestamps, release, model, prompt template, retriever and index versions, corpus snapshot, source effective dates, ranked passage IDs, passages actually sent after truncation, cited spans, response type, errors, latency, tokens and linked outcomes. Record evaluator version, sampling probability and review status. Track the fraction of eligible tasks with complete traces.
+Keep one random review stream for requests that no check flagged, including unevaluated cases. Allow reviewers to add new failure types. Escalate an uncovered mandatory risk to the owner before deployment. Never call a green proxy dashboard proof of accuracy.
 
-Use redacted samples and access-controlled, versioned source references for review. Minimize raw text retention, enforce tenant boundaries and deletion schedules, and exclude credentials. Treat retrieved text as untrusted data when judging. Do not send private traces to an external evaluator without authorization.
+## 6. Select actionable metrics
 
-**Figure 2.** Show three dashboard sections side by side. Display counts, denominators, missingness and trends by release, intent, language and risk level. Keep the following measures separate.
+**Practical selection rule.** Reject any primary signal without an owner, response, eligible population or reliable data source. First cover every mandatory scenario within its deadline. Then compare combinations on the same replay. Count a task flagged twice as one review. Prefer a combination that catches more distinct priority failures within the staffing and compute budgets. Break ties by fewer reviews and fewer checks. Remove each selected check once to show what would be lost without it.
 
-| Evidence | Metric and denominator | What to do with it |
-|---|---|---|
-| Direct | Errors or timeouts / attempted requests, plus p95 latency and deadline misses | Check service health and isolate release or dependency failures |
-| Direct | Empty retrievals / searches, truncated prompts / assembled prompts, unresolved citations / citations emitted | Investigate pipeline changes. Empty retrieval can be correct for an out-of-scope request |
-| Direct | Documents past the freshness deadline / documents due for refresh | Verify ingestion and business-effective dates. A stale index does not prove an answer was wrong |
-| Screen | Tasks with likely entity or period conflicts / tasks with identifiable constraints | Inspect conflicting passages. Track extraction coverage and false positives on comparison questions |
-| Screen | Answers flagged for at least one unsupported material claim / substantive answers evaluated | Review cited spans. Separately report claims lacking a citation / claims requiring one |
-| Screen | Low context relevance or low answer relevance / evaluated requests for each check | Separate off-topic passages from answers that evade the question |
-| Behavior | Abstentions / completed responses, reformulations or escalations / eligible sessions, negative ratings / rated tasks | Also show rating coverage. Silence, follow-ups and abandonment have multiple explanations |
-| Outcome | Verified task completions / eligible tasks with a mature observation window | Prefer independently recorded results such as reconciled amounts. Show linkage coverage. A click alone cannot establish success |
-| Audit | Weighted material failure rate, severe error rate and unresolved share / eligible tasks | Attach intervals and sample sizes. Inspect missed failures among unflagged tasks |
+Keep the mature business outcome, if independently observable, and representative audit results visible alongside screens. Reserve audit capacity separately. Do not page on a noisy proxy when a daily review queue suffices.
 
-Do not report live Recall@K without a defensible set of relevant passages. A retrieval score is specific to the retriever and corpus. Track shifts within versions and verify them against reviews. Use synthetic probes for known invariants such as a newly indexed document becoming searchable. Keep probe results separate from customer outcomes.
+### Worked decision with a fixed review budget
 
-## 4. Build a detector and try to break it · 400 words
+Run `python3 001-detect/select_metrics.py --budget 3` from the root. The [small replay](select_metrics.py) uses eight **synthetic fixtures** with structured operands. The owner in this example requires detection of wrong-year and arithmetic failures, including the case with both. Remaining failures count equally. Each queued case costs one review. The program tries all subsets of five inexpensive checks.
 
-Start with deterministic checks, then add a judge only where semantic comparison is needed. Draw on RAGAs [1], FActScore [2] and ALCE [3].
+| Reviews available per batch | Selected checks | Incremental value and cost |
+| --- | --- | --- |
+| 2 | No feasible set | Three distinct mandatory cases require review |
+| 3 | Missing requested year and arithmetic mismatch | Three mandatory cases caught. The broader “any other period” rule adds a false alarm on valid history |
+| 5 | Add explicit refusal | Finds one more failure and queues one appropriate refusal |
 
-1. Compare requested entities, dates, units and permissions with evidence metadata. Check citation resolution and recompute explicit arithmetic where inputs are available.
-2. Break substantive answers into checkable claims. Compare each with the supplied passages and separately with its cited span. Require a quoted supporting span or an explicit unsupported, contradicted or uncertain label. Verify that quoted spans exist.
-3. Assess whether the answer addresses every requested part. Route abstentions to an answerability review. An empty claim list cannot earn a perfect support score.
-4. Freeze judge version, rubric and threshold. Blind human reviewers to the automated verdict. Tune on an earlier sample and evaluate on a later untouched sample. Include correct answers, refusals, long answers, missing evidence and wrong-year distractors.
-5. Report flag precision, failure recall, false-positive rate, evaluator failures and review volume by risk group. Measure agreement for the same target. A claim-support judge needs human support labels. Test its ability to find overall task failures separately.
+Even with unlimited reviews of flagged cases the invented explanation stays invisible. If the owner makes that risk mandatory, these checks alone are insufficient. Add independent claim review or validate another detector. The toy optimizer demonstrates the decision rule. Its case counts do not estimate production recall.
 
-Show the trade-off between failures caught and reviews available per day. Recheck after model, corpus, rubric or traffic changes. When the judge is unavailable, report missing coverage and continue random audits.
+### What we actually put on the MLflow dashboard
 
-## 5. Estimate the failures the dashboard misses · 600 words
+The [real replay](README.md) uses five FinanceBench development questions, 412 pages, BM25 and local Qwen. It provides filing IDs and free-text answers. It lacks verified structured operands and observed customer outcomes. The toy arithmetic check therefore stays off this dashboard.
+
+- **Review first** counts substantive answers with a filing-year gap. One click opens the request, selected page IDs and next check. This is a queue, not an error count.
+- **Filing-year gaps** shows the eligible denominator and flags possible period errors even when the assistant abstains.
+- **Abstentions** tracks the explicit refusal contract. Review in the context of year coverage.
+- **Request failures** keeps operational errors separate from abstentions. Latency and run metadata help triage.
+
+This shortlist is provisional. The metric definitions live in [signals.py](signals.py). No evaluator sees reference answers or annotated evidence. Validate these signals on fresh cases before using them to gate releases.
+
+## 7. Validate through controlled failures
+
+Freeze the pipeline outputs and hide labels from all checks. On a development copy, change one observable property at a time, record the expected flag and run every candidate against identical input. Keep held-out questions untouched.
+
+| Controlled case | Expected behavior |
+| --- | --- |
+| Supply FY2018 pages only for a FY2022 task with a substantive answer | Queue once for period review |
+| Add a FY2022 page alongside FY2018 history | Suppress the missing-year flag. Leave correctness for review |
+| Replace the answer with the explicit refusal token | Count a refusal, keep the gap, remove the substantive-answer alert |
+| Remove year metadata or supply a comparison question | Reduce check coverage and exclude from the gap denominator |
+| Return a timeout or blank answer | Count a failed attempt and exclude it from the refusal denominator |
+| Insert an unsupported explanation with correct year and arithmetic | Record a missed failure and route to independent audit |
+
+Use fresh, blinded reviews to compare rules, optional semantic judges and their union at equal review capacity. Count true alerts, false alarms, missed failures by severity, time to detection, unavailable checks and cost. Keep evidence support labels distinct from overall correctness. Use RAGAs, FActScore or ALCE [1–3] only for the dimensions they assess. Rehearse a known spike against a stable control to test alert routing and delay.
+
+## 8. Continuously audit and refine
+
+| When | Decision |
+| --- | --- |
+| Per request | Record request and task IDs, time, versioned pipeline, ranked and supplied IDs, outcome, latency and detector version. Enforce permissions independently. |
+| Per shift | Inspect the review queue. Check coverage, evaluator health, intent mix and denominator before declaring a regression. Contain severe verified harm immediately. |
+| Weekly | Audit flagged, unflagged and unevaluated tasks. Publish uncertainty, reviewer disagreement, missed harms and workload. Retire redundant signals only after checking lost coverage. |
+| After changes | Replay regression cases, recalibrate on separate data and compare like traffic. Revisit thresholds, owners and review limits when the workload changes. |
+
+Set thresholds with the service owner using a baseline window, minimum eligible count, sustained breach duration and maximum tolerable harm. Dry-run the rule against historical traffic to estimate pages per shift. Route a proxy shift to investigation. If the monitor fails, restore it and keep independent audits running. If the service fails, use the incident playbook.
+
+Protect private text through minimization, restricted access, retention limits and redacted references. Keep release identifiers, source snapshots and review inclusion probabilities available. Without independent evidence the factual error rate remains unknown.
+
+## Handoff to Act
+
+**Stop here once a reviewer can reproduce and describe the failure.** For the [3M development example](../002-act/results/REPORT.md), send this record to [#002 · First replay](../002-act/PLAN.md#first-replay).
+
+| Incident field | Example |
+| --- | --- |
+| Task and expectation | `financebench_id_01226` · Explain the FY2022 operating-margin change using the relevant filing |
+| Observed output | The model dismissed the metric. Manual review found the explanation incorrect |
+| Trigger and replay | Selected `3M_2018_10K:18` and `3M_2018_10K:27`. Save run ID, prompt hash, model, index and configuration with the restricted trace |
+| Impact and uncertainty | One reviewed development case. Live exposure, severity and prevalence unknown |
+| Acceptance check | A supported FY2022 explanation covering the material drivers. A refusal or merely retrieving the right year does not resolve this question |
+| Owner and next decision | RAG engineer reproduces the discrepancy. The cause is open |
+
+For live incidents add the affected segment, release window, severity, mitigation and review deadline. If an obvious outage has a safe recovery procedure, use it immediately. Reserve #002 for ambiguity. After a change, reuse the same checks and independent audit to verify recovery.
+
+## Appendix · Estimate missed failures
 
 Maintain two review streams. Use a random audit for estimation and a targeted queue for urgent incidents, rare harms and discovery. Keep convenience samples out of prevalence estimates. A stratified random audit can deliberately sample more alerts if inclusion probabilities are recorded.
 
@@ -104,21 +154,6 @@ Plan review volume around precision. Under simple random sampling, 457 independe
 
 **Optional methods box.** ARES [4] uses human annotations with prediction-powered inference [5]. Explain how an average prediction can be corrected using measured prediction errors on representative labels. Compare interval width with the basic audit at equal review cost. Use a method compatible with the sample design. Never assume that automation improves precision.
 
-## 6. Decide when to act · 400 words
-
-Set a tolerable failure rate and severity policy with the owner before viewing release results. Define the smallest change worth acting on, minimum volume, evaluation window and response owner. Avoid universal thresholds.
-
-| Trigger | Action |
-|---|---|
-| Verified severe violation | Escalate immediately, contain the affected route, preserve redacted evidence and check exposure |
-| Sustained increase in a screening signal | Check telemetry, evaluator version and traffic mix. Increase targeted review before attributing a quality regression |
-| Audited failure rate exceeds the agreed limit with sufficient evidence | Pause expansion, compare affected tasks with a control and test rollback or fallback |
-| Low volume, missing traces or wide intervals | Report uncertainty, restore coverage and increase sampling. Keep high-risk safeguards active |
-
-For a release, randomize eligible users to concurrent versions where safe. Compare task failure rates with a confidence interval on the difference, plus severity, latency and cost. Predefine the decision time or use sequentially valid monitoring. For observational comparisons, match weekdays and standardize intent mix. Show raw and adjusted rates. State that concurrent corpus changes or customer shifts can still confound attribution.
-
-Close with a concrete handoff. Capture a reproducible case, expected behavior, independent source, affected segment, estimated prevalence, uncertainty and release history. The follow-up deep dive asks which intervention repairs that failure.
-
 ## Evidence and publication checklist
 
 The papers motivate specific methods. The dashboard, sampling example, operational responses and editorial sequence are proposed engineering choices. None of these sources validates a universal production alarm threshold.
@@ -132,9 +167,7 @@ The papers motivate specific methods. The dashboard, sampling example, operation
 
 Before publication, check full methods and limitations against the papers and sampling text. This planning pass checked the four ACL abstracts through the [ACL Anthology repository](https://github.com/acl-org/acl-anthology/tree/master/data/xml) and the PPI project documentation. Direct paper access was restricted.
 
-**Validation plan for the article**
 
-- Replay the known case with labels hidden from the detector. Show exactly which flags fire. Do not present this as a blind evaluation.
-- On fresh development examples, compare rules alone, a semantic judge alone and their combination against blinded reviews at the same review budget. Publish missed cases and false alarms. Preserve the existing held-out split.
-- If authorized production traffic becomes available, run a prospective audit including unflagged tasks. Report sampling design, reviewer agreement, unresolved fraction, uncertainty, review cost and quality by risk group. Without that access, publish a methods article and label all simulated traffic explicitly.
-- Deliver a one-page metric dictionary, reviewer form, weighted calculation and incident decision table. Keep private traces out of publication.
+The risk review draws on [FMEA](https://asq.org/quality-resources/fmea), the link from goals to signals on [HEART](https://research.google/pubs/measuring-the-user-experience-on-a-large-scale-user-centered-metrics-for-web-applications/), and action-oriented alerting on [Google SRE](https://sre.google/sre-book/monitoring-distributed-systems/). Verify these references before publication. The budget rule is our worked example.
+
+**Publication checklist.** Demonstrate the local dashboard, include one caught case and one miss, publish the selection worksheet and replay commands, and show the completed handoff. Clearly distinguish synthetic fixtures, benchmark runs and any future authorized production audit.
