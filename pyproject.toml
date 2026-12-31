@@ -9,6 +9,8 @@ dev = ["pytest==9.0.2","ruff==0.14.10"]
 monitor = [
     "fastapi>=0.115",
     "mlflow>=3.5,<4",
+    "prometheus-client>=0.22,<1",
+    "psycopg2-binary>=2.9,<3",
     "uvicorn>=0.30",
 ]
 

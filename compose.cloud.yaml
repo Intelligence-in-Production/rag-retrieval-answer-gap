@@ -1,0 +1,11 @@
+# Managed cloud sessions inject a private CA. Mount it only for TLS downloads.
+services:
+  prepare:
+    build:
+      secrets: [ca_bundle]
+    secrets: [ca_bundle]
+    environment:
+      SSL_CERT_FILE: /run/secrets/ca_bundle
+secrets:
+  ca_bundle:
+    file: /etc/ssl/certs/ca-certificates.crt

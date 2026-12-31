@@ -1,0 +1,12 @@
+groups:
+  - name: detect
+    rules:
+      - alert: DetectApiUnavailable
+        expr: up{job="detect"} == 0
+        for: 2m
+        annotations:
+          summary: Check the RAG API container and its startup dependencies.
+      - alert: DetectTrackingIncomplete
+        expr: increase(rag_tracking_errors_total{job="detect"}[5m]) > 0
+        annotations:
+          summary: Check MLflow and PostgreSQL before interpreting the review queue.

@@ -21,18 +21,19 @@ CONFIG = Path("002-act/configs/smoke.yaml")
 PORT = 18080
 
 
-def store():
+def store(uri=None):
     os.environ["MLFLOW_ENABLE_TELEMETRY"] = "false"
     from mlflow import MlflowClient
 
-    ROOT.mkdir(parents=True, exist_ok=True)
-    client = MlflowClient(tracking_uri=f"sqlite:///{ROOT / 'tracking.db'}")
+    if uri is None:
+        ROOT.mkdir(parents=True, exist_ok=True)
+    client = MlflowClient(tracking_uri=uri or f"sqlite:///{ROOT / 'tracking.db'}")
     exp = client.get_experiment_by_name(EXPERIMENT)
     eid = (
         exp.experiment_id
         if exp
         else client.create_experiment(
-            EXPERIMENT, artifact_location=(ROOT / "artifacts").as_uri()
+            EXPERIMENT, artifact_location=None if uri else (ROOT / "artifacts").as_uri()
         )
     )
     return client, eid
@@ -149,6 +150,21 @@ def ingest(db):
     print(f"Imported {count} new requests into {EXPERIMENT}")
 
 
+def generate(question, pages, ids, cfg, base):
+    with httpx.Client(timeout=240, trust_env=False) as client:
+        response = client.post(
+            f"{base}/chat/completions",
+            json={
+                **{k: v for k, v in cfg.items() if k != "top_k"},
+                "messages": [{"role": "user", "content": prompt(question, pages, ids)}],
+            },
+        )
+        answer = response.raise_for_status().json()["choices"][0]["message"]["content"]
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError("Empty answer")
+    return answer
+
+
 def ask(db, question):
     """Send one operator probe to the local generator. Never persist the prompt or answer."""
     pages = json.loads(CACHE.read_text())
@@ -159,21 +175,7 @@ def ask(db, question):
     ids, answer, error = [], None, None
     try:
         ids = retrieve(question, pages, bm, cfg["top_k"])
-        with httpx.Client(timeout=240, trust_env=False) as client:
-            response = client.post(
-                f"http://127.0.0.1:{PORT}/v1/chat/completions",
-                json={
-                    **{k: v for k, v in cfg.items() if k != "top_k"},
-                    "messages": [
-                        {"role": "user", "content": prompt(question, pages, ids)}
-                    ],
-                },
-            )
-            answer = response.raise_for_status().json()["choices"][0]["message"][
-                "content"
-            ]
-            if not isinstance(answer, str) or not answer.strip():
-                raise ValueError("Empty answer")
+        answer = generate(question, pages, ids, cfg, f"http://127.0.0.1:{PORT}/v1")
     except Exception as exc:
         error = type(exc).__name__
         raise
