@@ -12,6 +12,7 @@
 - Aligned the README with the six experiments in PLAN.md and marked the five-question baseline as the reproducible portion. Ingestion produced 412 pages. Lint, formatting and four tests passed.
 - Split the series into #001 Detect and #002 Act. Shared root commands remain in place. All six tests, lint, formatting and Compose validation passed. Ingestion produced 412 pages, the dry run prepared five requests and the saved baseline passed its ranking audit.
 - Reorganized the [intervention plan](PLAN.md) around the Detect handoff. Preserved the six comparisons and development protocol. Run `e0ebbd9919ca4d2f95d6b632ebf4a041` passed the ranking audit. Request #01226 is the first replay case. No intervention has been evaluated. Shared validation passed with 16 tests, lint and formatting.
+- The shared Docker workflow now replays the original five development questions through the Detect service. Fresh ingestion produced 412 pages. Batch `ab3ceb7e1d304b0fb1729aea8f067709` reproduced both ranked page IDs for every case in `e0ebbd9919ca4d2f95d6b632ebf4a041`. Request #01226 again supplied FY2018 pages 18 and 27 for FY2022. The baseline and split remain unchanged. No intervention was tested. Shared lint, formatting, Compose validation and 19 tests passed.
 
 ## Next
 

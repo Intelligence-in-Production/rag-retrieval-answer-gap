@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!uv.lock
+!002-act/src/**/*.py
+!002-act/configs/*.yaml
+!001-detect/*.py
+!001-detect/dashboard.html
+!data/manifests/*
+!scripts/model.sha256

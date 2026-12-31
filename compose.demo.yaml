@@ -1,0 +1,131 @@
+name: rag-detect
+x-app: &app
+  image: rag-detect:local
+  pull_policy: never
+  environment: &network
+    NO_PROXY: "localhost,127.0.0.1,api,mlflow,model,db,prometheus,grafana"
+    no_proxy: "localhost,127.0.0.1,api,mlflow,model,db,prometheus,grafana"
+
+services:
+  prepare:
+    <<: *app
+    build:
+      context: .
+      dockerfile: 001-detect/stack/Dockerfile
+    command: python 001-detect/prepare.py
+    volumes:
+      - credentials:/credentials
+      - model-data:/models
+      - raw:/app/data/raw
+      - cache:/app/data/cache
+
+  db:
+    image: postgres:17-alpine
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+    environment:
+      POSTGRES_USER: mlflow
+      POSTGRES_PASSWORD_FILE: /credentials/postgres
+    volumes:
+      - credentials:/credentials:ro
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mlflow", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mlflow:
+    <<: *app
+    depends_on:
+      db: {condition: service_healthy}
+    volumes:
+      - credentials:/credentials:ro
+      - artifacts:/artifacts
+    command:
+      - sh
+      - -ec
+      - |
+        export PGPASSWORD="$$(cat /credentials/postgres)"
+        exec mlflow server --host 0.0.0.0 --port 5000 --workers 1 \
+          --backend-store-uri postgresql+psycopg2://mlflow@db:5432/mlflow \
+          --artifacts-destination /artifacts --allowed-hosts "mlflow:5000,localhost:*,127.0.0.1:*"
+    ports: ["127.0.0.1:5051:5000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health',timeout=4)"]
+      interval: 5s
+      timeout: 10s
+      retries: 48
+
+  model:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+    volumes: ["model-data:/models:ro"]
+    command: ["-m","/models/qwen3.gguf","--alias","qwen3-0.6b-q4_k_m","--host","0.0.0.0","-t","4","-c","8192","-np","1","--reasoning","off"]
+
+  api:
+    <<: *app
+    depends_on:
+      model: {condition: service_healthy}
+      mlflow: {condition: service_healthy}
+    command: uvicorn service:create_app --factory --app-dir 001-detect --host 0.0.0.0 --port 8765
+    ports: ["127.0.0.1:8766:8765"]
+    volumes:
+      - raw:/app/data/raw:ro
+      - cache:/app/data/cache:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health',timeout=4)"]
+      interval: 5s
+      timeout: 10s
+      retries: 48
+
+  prometheus:
+    image: prom/prometheus:v3.5.1
+    environment: *network
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./001-detect/stack/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./001-detect/stack/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - metrics:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  grafana:
+    image: grafana/grafana:12.4.2
+    depends_on:
+      prometheus: {condition: service_healthy}
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      <<: *network
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/detect.json
+    volumes:
+      - ./001-detect/stack/provisioning:/etc/grafana/provisioning:ro
+      - ./001-detect/stack/dashboards:/dashboards:ro
+      - grafana:/var/lib/grafana
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 36
+
+volumes:
+  credentials:
+  model-data:
+  raw:
+  cache:
+  postgres:
+  artifacts:
+  metrics:
+  grafana:
