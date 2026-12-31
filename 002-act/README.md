@@ -157,4 +157,4 @@ flowchart TD
 
 Keep raw reports, reference answers, credentials and generated traces local. The upstream sample has no explicit redistribution license. Review the [dataset card](docs/dataset-card.md) before sharing data. Obtain approval before sending data to an external service or using paid inference.
 
-Read the [experimental protocol](docs/experimental-protocol.md) for the planned retrieval-depth comparisons, the [literature review](docs/literature-review.md) for source verification status and [progress notes](../PROGRESS.md) for remaining work.
+Read the [experimental protocol](docs/experimental-protocol.md) for the planned retrieval-depth comparisons, the [literature review](docs/literature-review.md) for source verification status and [progress notes](PROGRESS.md) for remaining work.

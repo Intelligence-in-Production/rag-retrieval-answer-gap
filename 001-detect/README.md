@@ -4,7 +4,7 @@
 
 A dashboard flags 10% of requests. How many actually failed? Reviewing only the alerts leaves every missed failure invisible.
 
-[Read the research plan](PLAN.md) · [Series overview](../README.md) · [Next · Act](../002-act/README.md)
+[Read the research plan](PLAN.md) · [Progress](PROGRESS.md) · [Series overview](../README.md) · [Next · Act](../002-act/README.md)
 
 ## Try the hypothetical audit
 

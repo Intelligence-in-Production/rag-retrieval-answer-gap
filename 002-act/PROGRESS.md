@@ -1,11 +1,17 @@
-# Progress
+# Deep Dive #002 · Act · Progress
+
+[Overview](README.md) · [Experiment plan](PLAN.md)
+
+## Milestones
 
 - Phase 0 partial. Recorded protocol, company split, dataset provenance and literature status. Primary-paper verification and a current contradictory-literature search remain blocked by network access. No explicit upstream redistribution license found. Keep source data private.
 - Phase 1 implemented. Locked Python package, structured JSON events, Make, Compose and CI workflow. Qdrant collections endpoint and generator tested locally. Hosted CI has not run. Software licensing remains an owner decision.
-- Vertical slice completed. Two 3M reports, five real development IDs and a [manually reviewed trace](002-act/results/REPORT.md). Page BM25 minimizes dependencies and exposes evidence provenance. Qdrant is reserved for dense retrieval. Local CPU inference avoids paid API usage.
-- Next, verify sources and inspect statement segmentation and period mismatches on development data. Add controlled oracle runs and numerical grading before scaling. No full benchmark, external publication or deployment recommendation.
+- Vertical slice completed. Two 3M reports, five real development IDs and a [manually reviewed trace](results/REPORT.md). Page BM25 minimizes dependencies and exposes evidence provenance. Qdrant is reserved for dense retrieval. Local CPU inference avoids paid API usage.
 - README replication check. Documented the CPU workflow and separated optional Qdrant setup. Run `a4266a9ed0b148769a4495972009d070` reproduced the five rankings, zero annotated hits at K=2 and four abstentions. Four tests and lint passed.
 - Reframed Deep Dive #002 around diagnosing RAG failures. The next step is to audit the original 3M sources and replay with verified evidence. Setup and ingestion reproduced 412 pages. Lint, formatting and all four tests passed. No new benchmark results.
 - Aligned the README with the six experiments in PLAN.md and marked the five-question baseline as the reproducible portion. Ingestion produced 412 pages. Lint, formatting and four tests passed.
-- Added a [production monitoring post plan](001-detect/PLAN.md) before the diagnostic deep dive. Checked four ACL abstracts and PPI documentation. The sampling example is hypothetical. Full-text review remains open. Setup and ingestion produced 412 pages, lint and formatting passed, and all four tests passed.
-- Split the series into #001 Detect and #002 Act. Shared root commands remain in place. The hypothetical audit returned 4.8%. All six tests, lint, formatting and Compose validation passed. Ingestion produced 412 pages, the dry run prepared five requests and the saved baseline passed its ranking audit.
+- Split the series into #001 Detect and #002 Act. Shared root commands remain in place. All six tests, lint, formatting and Compose validation passed. Ingestion produced 412 pages, the dry run prepared five requests and the saved baseline passed its ranking audit.
+
+## Next
+
+Verify sources and inspect statement segmentation and period mismatches on development data. Add controlled oracle runs and numerical grading before scaling. No full benchmark, external publication or deployment recommendation.

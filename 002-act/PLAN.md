@@ -1096,7 +1096,7 @@ Work incrementally through the phases in this plan.
 ### Operating principles
 
 1. Inspect the repository before modifying it.
-2. Maintain a `PROGRESS.md` file tracking completed work, blockers, decisions, and next steps.
+2. Maintain the [Act progress log](PROGRESS.md) tracking completed work, blockers, decisions, and next steps.
 3. Validate external dependencies and the dataset before implementing the full system.
 4. Start with a minimal working vertical slice.
 5. Prefer small, testable changes.

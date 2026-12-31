@@ -26,4 +26,10 @@ make lint test dry-run
 
 The dry run prepares five requests without calling a model. See the [full setup and generation instructions](002-act/README.md#reproduce-the-run) for Docker, model downloads and troubleshooting.
 
-[Series plan](PLAN.md) · [Progress](PROGRESS.md) · [Dataset and usage notes](002-act/docs/dataset-card.md)
+## How the studies connect
+
+Detect documents a verified failure, the expected behavior, source, severity and affected population where known. Act tests possible causes and compares fixes against the same criteria, including regressions and costs.
+
+Both studies preserve the original baseline and company split. Reference labels stay out of ordinary retrieval and generation. We report benchmark results, hypothetical traffic and verified production outcomes separately.
+
+[Detect progress](001-detect/PROGRESS.md) · [Act progress](002-act/PROGRESS.md) · [Dataset and usage notes](002-act/docs/dataset-card.md)
