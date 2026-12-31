@@ -1,12 +1,29 @@
-# When better retrieval doesn’t mean better answers
+# WHERE TO START WHEN YOUR RAG SYSTEM FAILS
 
-**Intelligence in Production · Deep Dive 001**
+**Intelligence in Production · Deep Dive #001**
 
-A model was asked why 3M’s operating margin changed in **2022**. It gave a confident explanation. Both pages it received came from **2018**.
+We asked a model why 3M’s operating margin changed in **2022**. It confidently argued that the metric was unsuitable. Both pages in its prompt came from **2018**.
 
-This repository lets you replay that failure and inspect what happened at each step. The broader question is whether giving a model more relevant evidence improves its answers. The current experiment establishes a baseline with **five questions, two annual reports and two retrieved pages per question**. It checks one retrieval depth, so the broader question remains open.
+**What would you fix first?** The wrong year gives us a clue. We still need to find out whether the model could explain the change with the right evidence.
 
-[Reproduce the run](#reproduce-the-run) · [Read the results](#read-the-results) · [Setup diagram](#setup-diagram) · [Design choices](#design-choices) · [Troubleshooting](#troubleshooting)
+This deep dive uses FinanceBench to show how to diagnose a retrieval-augmented generation (RAG) system. Start with one failed answer. Check the original filing, inspect what survived parsing, compare the search results with the final prompt, then replay the question with verified evidence.
+
+[Reproduce the run](#reproduce-the-run) · [Read the results](#read-the-results) · [Full experiment plan](PLAN.md) · [Setup diagram](#setup-diagram) · [Troubleshooting](#troubleshooting)
+
+## Six experiments
+
+**Available today** — You can reproduce the five-question baseline from experiment 1 using two 3M annual reports. The broader audit and experiments 2–6 are planned.
+
+| Experiment | What we’ll test |
+| --- | --- |
+| 1. Baseline and failure audit | Trace answers back to the filings. Where does usable evidence first disappear, and how often does the model abstain or give a wrong answer? |
+| 2. Verified evidence | Ask the same model with retrieved passages, human-verified passages and no passages. Which answers change? |
+| 3. Parsing and chunking | Check table headers, units and years against the PDF. Does grouping financial statements into chunks preserve facts that page boundaries split apart? |
+| 4. Retrieval and reranking | Compare BM25, dense and hybrid search. Test reranking and retrieval depth separately. Which newly recovered passages lead to correct answers? |
+| 5. Context construction | Hold search results and the token budget fixed. Test year and company filters, ordering, deduplication and compression. When do these choices remove useful evidence? |
+| 6. Generation and verification | Keep the evidence fixed. Try a second model, calculator access and claim verification one at a time. Which errors persist? |
+
+We’ll track **fixes and regressions on the same questions**. For each change, we’ll weigh correctness and evidence support against latency, tokens, cost and maintenance effort. The goal is to help engineers decide which change to try first and how to tell whether it worked.
 
 ## Reproduce the run
 

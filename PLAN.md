@@ -1,11 +1,10 @@
+# WHERE TO START WHEN YOUR RAG SYSTEM FAILS
 
-# Intelligence in Production — Deep Dive #001
+**Intelligence in Production · Deep Dive #001**
 
-## When Better Retrieval Doesn't Mean Better Answers
+A model asked about 3M’s FY2022 operating margin received two pages from 2018. It explained why the metric was unsuitable. If you owned this system, what would you check first?
 
-An empirical investigation into the relationship between retrieval performance, answer quality, and evidence selection in production RAG systems.
-
----
+**Reader promise.** Follow one failed answer back to its sources, run a controlled test of the suspected cause, and decide which change deserves engineering time.
 
 ## 1. Project Identity
 
@@ -18,93 +17,54 @@ An empirical investigation into the relationship between retrieval performance, 
 
 ### Mission
 
-Investigate a real production failure mode using publicly available corporate documents, published research, controlled experiments, and reproducible infrastructure.
+Give engineers a repeatable way to decide where to intervene in a retrieval-augmented generation (RAG) system. Use FinanceBench as a worked example. The contribution is a reproducible diagnosis, including fixes that fail, regressions and costs.
 
-Do not build another generic RAG chatbot.
+## 2. Where to start
 
-The project must demonstrate:
+First replay the request. Check for service errors and verify that the question, reference and scoring rule agree. Save the original output. Then follow the evidence through the system.
 
-- Scientific experimental design
-- Production AI architecture
-- Retrieval and generation evaluation
-- Root cause analysis
-- Engineering trade-offs
-- Evidence-based decision-making
-- Reproducibility
+| Check | If the check fails | First test |
+|---|---|---|
+| Does the source contain the answer? | Missing report, period or supporting facts | Verify coverage against the original filing |
+| Did ingestion preserve those facts? | A number lost its header, unit or year | Compare the rendered table with indexed text |
+| Did search return usable evidence? | The needed passage is absent from candidates | Inspect its rank and test a query or retrieval change |
+| Did the evidence reach the model intact? | Selection dropped a page or truncated a table | Compare candidate IDs with the exact rendered prompt |
+| Can the model answer from sufficient evidence? | It misreads, miscalculates, invents or abstains | Replay with verified passages and check each claim |
 
----
+Record the earliest observed break and any downstream failures. A trace tells us where evidence disappeared. A paired replay tests whether repairing that break changes the answer.
 
-## 2. Business Problem
+### What we already know
 
-Enterprise organizations increasingly deploy RAG systems to answer questions about financial reports, internal documentation, operational records, and company policies.
+The [development baseline](results/REPORT.md) covers five questions, two 3M reports and 412 pages. BM25 returned two pages per question. No annotated page reached the prompt. Manual review found four abstentions and one incorrect explanation.
 
-Engineering teams frequently optimize retrieval metrics such as Recall@K, Precision@K, and NDCG.
+The highest annotated page ranked 23rd. Extending the same ranking to 20 still misses every annotated page. We have not run generation at those depths. Other pages may contain support. The wrong year is observable, but whether the right pages would have fixed the answer remains open.
 
-However, improvements in retrieval performance do not necessarily translate into better end-to-end answer quality.
+## 3. Six experiments
 
-Additional retrieved documents may introduce:
+Use the same questions in each paired comparison. Track each question from source page through candidates, selected passages, prompt and answer. Experiments 2–6 are planned. Only the small development run of experiment 1 is complete.
 
-- Distracting information
-- Outdated information
-- Conflicting evidence
-- Redundant passages
-- Incorrect company or reporting-period information
-- Excessive context length
-- Misleading numerical information
+| Experiment | Comparison | Decision it informs |
+|---|---|---|
+| 1. Baseline and failure audit | Replay page BM25 at K=2 with the pinned local model. Manually audit failures and a sample of successes against filings. | Which failures recur, how severe are they, and where does evidence first disappear? |
+| 2. Verified evidence control | Give the same model human-checked sufficient source passages in place of retrieved context. Keep question, instructions and decoding fixed. Include a closed-book control. | If the answer improves, inspect evidence delivery. If it still fails, check the rubric, reasoning and model capability. |
+| 3. Ingestion | Compare extracted tables with the PDF. Change parsing first, then compare page chunks with statement-aware chunks using the same retriever. | Do headers, units and fiscal periods survive? Does recovered evidence lead to more correct answers? |
+| 4. Retrieval | Freeze chunks. Compare BM25, dense and hybrid retrieval, then rerank the same candidate pool. Sweep K separately. | Which search changes recover missing evidence? Which fixes and regressions follow? |
+| 5. Context construction | Freeze candidates and token ceiling. Test company and year filters, deduplication, compression and ordering separately. Add controlled distractors to verified evidence. | Does selection preserve essential facts and reduce wrong-period answers? Does it discard valid comparisons across years? |
+| 6. Generation and verification | Freeze the evidence. Test a second model, calculator access for numerical questions and claim verification one at a time. | Which errors persist with adequate support? Does verification correct errors or simply increase refusals? |
 
-The business consequence is an AI system that looks better on component-level metrics but may perform worse on actual user tasks.
+Keep reference answers out of prompts. Isolate oracle and distractor controls from ordinary retrieval and generation. Use the [development protocol](docs/experimental-protocol.md) for existing comparisons. Before held-out evaluation, register the additional contrasts, scoring rules, feasible token limits and decision thresholds.
 
-### Core Engineering Question
+### Key insights to share
 
-How should an enterprise RAG system select and evaluate retrieved evidence to maximize answer correctness rather than retrieval performance alone?
+- **Start with a failed answer.** Show the reader the question, original source, retrieved years and model response together. A single accuracy score hides the first observable break.
+- **Test the suspected bottleneck.** Supplying verified evidence is a diagnostic control. Success there leaves parsing, ranking and selection as competing explanations.
+- **Follow individual questions.** A gain in recall can coincide with an unchanged answer. An unchanged average can hide one fix and one regression. Show both directions.
+- **Separate silence from misinformation.** Report abstentions alongside confident errors and the share of questions answered correctly with supporting evidence.
+- **Choose the next change by impact.** Weigh the frequency and severity of the targeted failure against paired correctness gains, new errors, latency, cost and maintenance. Recommend further investigation when evidence is inconclusive.
 
----
+## 4. Retrieval and context hypotheses for experiments 4–6
 
-## 3. Research Questions
-
-### RQ1 — Retrieval and generation alignment
-
-Does increasing retrieval depth improve evidence recall without necessarily improving answer correctness?
-
-### RQ2 — Failure modes
-
-Under what conditions does additional retrieved context negatively affect generation?
-
-Investigate:
-
-- Hard distractors
-- Incorrect financial years
-- Incorrect companies
-- Redundant information
-- Context ordering
-- Context length
-- Missing supporting evidence
-
-### RQ3 — Mitigation
-
-Can an evidence-aware context selection layer improve answer quality compared with conventional top-K retrieval and reranking?
-
-### RQ4 — Production trade-offs
-
-What are the trade-offs between:
-
-- Retrieval quality
-- Answer correctness
-- Faithfulness
-- Latency
-- Token consumption
-- Infrastructure and inference cost
-- Abstention rate
-
-### RQ5 — Deployment decision
-
-Under what conditions should a production team deploy each approach?
-
----
-
-## 4. Research Hypotheses
-
-Treat every hypothesis as unverified until experimentally evaluated.
+H1 is a check on the ranking implementation. H2–H6 are open empirical questions.
 
 - H1: Increasing K improves or preserves evidence recall for a fixed ranked retrieval list.
 - H2: Answer correctness does not necessarily improve monotonically as K increases.
@@ -539,6 +499,12 @@ Acceptance criteria:
 - Gold answers are not exposed to ordinary inference.
 - Each output can be traced to its retrieved context.
 
+### Phase 3a — Diagnose before tuning
+
+Run experiments 1–3 on development questions. Start with the FY2022 margin case. Verify the original filing, inspect the parsed table and replay the model with sufficient evidence. Record both outcomes and unresolved explanations. Preserve the original baseline.
+
+Phases 4–8 detail experiments 4 and 5. Keep the retrieval-depth study as one comparison within the broader diagnosis.
+
 ### Phase 4 — Retrieval depth experiment
 
 This is the primary experiment.
@@ -757,6 +723,10 @@ Use development results for component selection.
 
 Evaluate the frozen implementation on the held-out split.
 
+### Phase 8a — Generation and verification
+
+Run experiment 6 on identical prompts within each model comparison. Log tool inputs, outputs, verification decisions, added calls and latency. Review corrected answers, newly introduced errors and unnecessary refusals separately.
+
 ### Phase 9 — End-to-end comparison
 
 Compare the following systems:
@@ -767,6 +737,7 @@ Compare the following systems:
 4. Dense Top-K RAG
 5. Dense retrieval with reranking
 6. Evidence-aware context selection
+7. The best supported intervention from development, frozen before held-out evaluation
 
 Use:
 
@@ -976,6 +947,8 @@ Do not populate results with invented placeholder numbers.
 
 ## 14. Required Visualizations
 
+Lead with an annotated trace of the 3M failure, a breakdown of the first observed failure by stage, and a paired comparison of fixes, regressions and cost per intervention. Use the following figures as supporting analyses where applicable.
+
 Generate publication-quality figures automatically.
 
 ### Figure 1: Retrieval and answer quality versus K
@@ -1023,6 +996,7 @@ Develop an auditable error classification process.
 
 | Failure | Description |
 |---|---|
+| Coverage gap | Required source material is absent from the corpus |
 | Retrieval miss | Supporting evidence was not retrieved |
 | Parsing failure | Important text or table content was extracted incorrectly |
 | Context selection failure | Supporting evidence was retrieved but excluded |
@@ -1179,27 +1153,16 @@ The report must answer:
 
 ### Long-form article
 
-Title:
+**WHERE TO START WHEN YOUR RAG SYSTEM FAILS**
 
-When Better Retrieval Doesn't Mean Better Answers:
-Investigating the RAG Evaluation Gap
+Target 1,500–2,500 words.
 
-Target length:
-
-1,500–2,500 words.
-
-Narrative:
-
-1. Real enterprise problem
-2. Why retrieval metrics are insufficient
-3. Published evidence
-4. Reproducible experimental setup
-5. Actual measured results
-6. Representative failure cases
-7. Proposed mitigation
-8. Engineering trade-offs
-9. Production recommendations
-10. GitHub reproduction link
+1. Open with the 2022 question and the two 2018 pages.
+2. Walk through the diagnostic checklist and replay with verified evidence.
+3. Show where failures cluster across the benchmark and how prior work informs the tests.
+4. Compare interventions on the same questions, including a regression or inconclusive result when observed.
+5. Return to the opening case. Explain what changed, what remains unresolved and what the next engineering investment would cost.
+6. Close with the reusable checklist and reproduction instructions.
 
 Avoid beginner-level explanations unless required for understanding the failure mechanism.
 
@@ -1238,6 +1201,9 @@ The project is complete when:
 - [ ] Real dataset is acquired and documented.
 - [ ] Dataset splits and provenance are reproducible.
 - [ ] Baseline retrieval and generation pipelines work.
+- [ ] Source coverage, ingestion and verified-evidence controls are audited.
+- [ ] Generation, calculator and verification comparisons are reported.
+- [ ] A diagnostic checklist links failure traces to paired fixes, regressions and costs.
 - [ ] Retrieval depth experiments are executed.
 - [ ] Controlled failure-mode experiments are executed.
 - [ ] Conventional reranking baseline is evaluated.
@@ -1281,21 +1247,6 @@ Work incrementally through the phases in this plan.
 15. Document unexpected and negative results.
 16. Do not publish externally without author approval.
 
-### Start with the following milestone
+### Next milestone
 
-Execute Phase 0 and Phase 1 first.
-
-Then implement a minimal vertical slice:
-
-- Acquire FinanceBench.
-- Parse a small number of real reports.
-- Retrieve evidence for five development questions.
-- Generate answers with a configured model.
-- Evaluate those answers against reference answers.
-- Save actual experiment artifacts.
-
-Verify that this pipeline works before expanding to the full benchmark.
-
-Do not attempt to complete all phases in one unverified implementation.
-
-The objective is a credible, reproducible production engineering investigation, not the largest possible codebase.
+Preserve the five-question baseline and frozen split. Complete the source audit and isolated verified-evidence replay for the 3M questions. Record the first observable failure, competing explanations and the next controlled intervention for each case before scaling up.
