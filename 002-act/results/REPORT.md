@@ -1,6 +1,6 @@
 # The first failure happened before generation
 
-**Development note for Deep Dive 001.** When asked about 3M's FY2022 operating margin, the model argued that the metric was unsuitable. Both pages in its prompt came from 2018. The reference instead describes declining gross margin and specific charges. The answer sounded explanatory but missed the business event. The trace establishes a period mismatch. It cannot establish whether the model would have succeeded with the right evidence.
+**Development note for Deep Dive #002.** When asked about 3M's FY2022 operating margin, the model argued that the metric was unsuitable. Both pages in its prompt came from 2018. The reference instead describes declining gross margin and specific charges. The answer sounded explanatory but missed the business event. The trace establishes a period mismatch. It cannot establish whether the model would have succeeded with the right evidence.
 
 Run `de4770f9cc5349ebaaf9a06c8a4f48d5` used the first five development questions, 412 pages, BM25 at K=2 and local Qwen3 0.6B Q4_K_M. Rows below were manually compared to references. Page indices start at zero and ranks start at one.
 
