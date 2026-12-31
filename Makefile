@@ -22,8 +22,8 @@ index:
 test:
 	.venv/bin/pytest -q
 lint:
-	.venv/bin/ruff check src tests
-	.venv/bin/ruff format --check src tests
+	.venv/bin/ruff check 001-detect 002-act
+	.venv/bin/ruff format --check 001-detect 002-act
 smoke:
 	$(PY) -m rag_gap.run
 dry-run:

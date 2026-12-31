@@ -53,7 +53,7 @@ def main():
     bm = index(pages)
     if "--index" in sys.argv:
         return
-    cfg = yaml.safe_load(Path("configs/smoke.yaml").read_text())
+    cfg = yaml.safe_load(Path("002-act/configs/smoke.yaml").read_text())
     base = os.getenv("OPENAI_BASE_URL", "http://127.0.0.1:8080/v1").rstrip("/")
     dry = "--dry-run" in sys.argv
     if (
@@ -72,7 +72,7 @@ def main():
         or None
     )
     source = hashlib.sha256(
-        b"".join(p.read_bytes() for p in sorted(Path("src/rag_gap").glob("*.py")))
+        b"".join(p.read_bytes() for p in sorted(Path(__file__).parent.glob("*.py")))
     ).hexdigest()
     errors = 0
     for row in rows:

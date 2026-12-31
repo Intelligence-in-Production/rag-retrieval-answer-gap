@@ -10,3 +10,6 @@ dev = ["pytest==9.0.2","ruff==0.14.10"]
 [build-system]
 requires = ["uv_build==0.9.18"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "002-act/src"
