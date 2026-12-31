@@ -2,9 +2,58 @@
 
 **Intelligence in Production · Deep Dive #001 · Detect**
 
-A dashboard flags 10% of requests. How many actually failed? Reviewing only the alerts leaves every missed failure invisible.
+[Eight-step monitoring plan](PLAN.md) · [Progress](PROGRESS.md) · [Series overview](../README.md) · [Next · Act](../002-act/README.md)
 
-[Read the research plan](PLAN.md) · [Progress](PROGRESS.md) · [Series overview](../README.md) · [Next · Act](../002-act/README.md)
+A financial assistant answered a FY2022 question from two FY2018 pages. Would you have seen that request in time? Use this demo to follow the flag from an MLflow dashboard to a specific case. The system runs actual retrieval and generation locally. The traffic comes from FinanceBench and your own test questions.
+
+## Run the dashboard
+
+Use Python 3.12, uv, GNU Make and the [baseline prerequisites](../002-act/README.md#reproduce-the-run). Run from the repository root. The monitor dependency group includes the baseline, tests, MLflow, FastAPI and Uvicorn. Run `make monitor-setup` again after a plain `make setup`, which syncs only the baseline environment.
+
+```bash
+make monitor-setup
+make download ingest
+make monitor-model
+make monitor-replay
+make monitor
+```
+
+1. Ingestion checks the pinned snapshot and extracts 412 pages from two 3M filings. The generator uses Docker, a checksummed Qwen3 0.6B GGUF and loopback port 18080. Skip model startup if the named container is already healthy.
+2. Replay sends the five development questions to the local model and imports the results into MLflow. This can take several minutes on CPU. For an existing JSONL run, skip both model commands and start the monitor directly.
+3. Visit `http://127.0.0.1:8765` on the machine running the demo. Select a replay, choose **Review first** and inspect the requested year and both supplied pages. Expand **MLflow run details** to distinguish the source batch from a single tracking run.
+4. In another terminal, run `make monitor-ask` to ask a new question about 3M. The answer prints locally. Select the **local** batch after refreshing. Probes group by UTC day and stay separate from benchmark replays. The dashboard rereads MLflow every 30 seconds. Run `make monitor-import` after generating new JSONL files outside the monitor.
+5. Optional · Run `make monitor-mlflow` for the native Tracking UI at `http://127.0.0.1:5050`. Open **Detect-3M-v1** and match the request run ID. Run `make monitor-export` to save the interactive offline snapshot in `results/monitor/detect.html`.
+6. Stop the foreground services with Ctrl+C. Stop the named generator you started with `docker stop rag-gap-local`.
+
+## What the dashboard tells you
+
+| Click | Definition | Decision |
+| --- | --- | --- |
+| Review first | Count of completed, non-refusal responses with a filing-year gap | Prioritize a period and claim check against the filing |
+| Filing-year gaps | Requests without the requested filing year / requests with exactly one distinct detected year and parseable, nonempty page IDs | Check the years covered by those pages. A report can discuss earlier periods |
+| Abstentions | Explicit INSUFFICIENT responses / completed responses | Sample refusals for answerability, including those with matching years |
+| Request failures | Exceptions or blank outputs / recorded attempts | Inspect exceptions and service health |
+
+Each card filters the table. The header shows check coverage and nearest-rank p95 latency. On five attempts p95 is simply the maximum. The [rules](signals.py) never use reference answers, annotated pages or exact-match scores. Year extraction is a simple four-digit pattern and can mistake amounts for years. A matching year does not prove correctness. The refusal check depends on the baseline prompt convention.
+
+**Example from a local run.** All five requests completed. Two lacked a matching filing year, four abstained and one answered despite a year gap. These groups overlap. The last request, #01226, is the [case handed to Act](../002-act/PLAN.md#first-replay). Verify it independently before assigning a cause. These figures describe a small development batch.
+
+## Where the data goes
+
+The [adapter](monitor.py) writes one MLflow run per request to `results/monitor/tracking.db`. It records versions, IDs, selected page identifiers, detected year, error class, flags and latency. MLflow FINISHED means logging succeeded. Read the failed metric for request status. Sequential imports deduplicate by batch and case. Use one importer at a time.
+
+Keep the SQLite database, exported HTML, raw JSONL and model files local. The MLflow records omit question text, response text, source excerpts and answers from the benchmark key. The [raw benchmark outputs](../002-act/docs/dataset-card.md) include sensitive source material and stay ignored by Git.
+
+This is a single-machine engineering demo. For a live deployment, instrument the production request boundary, reconcile attempted requests against independent gateway counts, isolate monitoring failures from serving, enforce access and retention controls and replace full-history reads with bounded queries. Calibrate alarms on independently reviewed traffic first.
+
+## Choose signals with a review budget
+
+```bash
+python3 001-detect/select_metrics.py --budget 3
+python3 001-detect/select_metrics.py --budget 5
+```
+
+These commands use synthetic controlled failures. Compare the extra failure caught, cost in reviews and remaining blind spot. The [plan](PLAN.md) explains why the structured arithmetic check cannot be inferred from the live model’s free-text output. Neither this exercise nor the audit below writes to MLflow.
 
 ## Try the hypothetical audit
 
@@ -20,9 +69,3 @@ python3 001-detect/audit_example.py
 | Unflagged | 9,000 | 300 | 6 |
 
 The two groups account for 10% and 90% of traffic. Weighting their observed failure rates by traffic gives **4.8%** with a standard error of **0.84 percentage points**. The calculation assumes independent random samples without replacement within each group and resolved reviews.
-
-## What we plan to test
-
-Hide reference labels during screening. Compare deterministic rules and semantic judges against independent reviews, then simulate different sampling strategies and changes in failure rates. Track missed failures, reviewer workload and uncertainty.
-
-The calculator illustrates the method. We have no production measurements. The [3M case](../002-act/results/REPORT.md) is a benchmark example for discussing what a trace can establish.

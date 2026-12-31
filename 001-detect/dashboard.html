@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Detect · RAG monitoring</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f6f8;
+      color: #172941;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    main,
+    nav {
+      max-width: 1320px;
+      margin: auto;
+      padding: 0 4%;
+    }
+    header {
+      background: #122339;
+      color: white;
+    }
+    nav,
+    .line,
+    .title,
+    .flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    nav {
+      min-height: 64px;
+      font-size: 14px;
+    }
+    nav strong {
+      letter-spacing: 0.3px;
+    }
+    nav span {
+      color: #b6c7db;
+    }
+    .logo {
+      display: inline-block;
+      margin-right: 10px;
+      background: #4fe1c4;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      vertical-align: -3px;
+      box-shadow: inset 0 0 0 5px #27887f;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(26px, 3vw, 36px);
+      letter-spacing: -1.3px;
+    }
+    h2 {
+      font-size: 18px;
+      letter-spacing: -0.4px;
+    }
+    h3 {
+      font-size: 15px;
+    }
+    .title {
+      margin: 32px 0 20px;
+    }
+    small,
+    .muted,
+    .sub,
+    footer {
+      color: #586a7e;
+      font-size: 13px;
+    }
+    button,
+    select {
+      font: inherit;
+      font-size: 14px;
+      color: inherit;
+      cursor: pointer;
+    }
+    button,
+    select,
+    .panel {
+      background: white;
+      border-radius: 12px;
+      border: 1px solid #dce2ea;
+    }
+    button,
+    select {
+      padding: 9px 12px;
+      border-radius: 8px;
+    }
+    button:hover,
+    select:hover,
+    button.active {
+      border-color: #3266ce;
+      background: #f2f6ff;
+    }
+    button.active {
+      box-shadow: 0 0 0 1px #3266ce;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #6293fa;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 14px 0 22px;
+    }
+    .card {
+      padding: 18px;
+      text-align: left;
+      border-radius: 12px;
+    }
+    .number {
+      display: block;
+      font-size: 31px;
+      font-weight: 650;
+      letter-spacing: -1px;
+      margin: 6px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .card .sub {
+      display: block;
+    }
+    .tag {
+      display: inline-block;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      background: #edf2ff;
+      color: #3459ab;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .review {
+      color: #a44a07;
+      background: #fff0d8;
+    }
+    .failed {
+      color: #ab2946;
+      background: #ffedf1;
+    }
+    .answered {
+      color: #126757;
+      background: #dcf6ee;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.95fr) minmax(310px, 1fr);
+      gap: 18px;
+    }
+    .panel {
+      overflow: hidden;
+    }
+    .head {
+      padding: 18px 20px;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    table {
+      border-collapse: collapse;
+      text-align: left;
+      width: 100%;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+    td,
+    th {
+      padding: 14px 16px;
+      border-top: 1px solid #e8ebef;
+    }
+    th {
+      font-size: 12px;
+      background: #f8fafc;
+      color: #51647c;
+      font-weight: 600;
+    }
+    td button {
+      padding: 0;
+      border: none;
+      background: transparent;
+      font:
+        600 14px ui-monospace,
+        monospace;
+      color: #2558ad;
+    }
+    tr.chosen {
+      background: #eef4ff;
+      box-shadow: inset 3px 0 #366cd5;
+    }
+    tbody tr {
+      cursor: pointer;
+    }
+    tbody tr:hover {
+      background: #f2f6ff;
+    }
+    .bar {
+      display: inline-block;
+      width: 52px;
+      background: #e4ebf5;
+      border-radius: 8px;
+      margin-left: 9px;
+      vertical-align: middle;
+    }
+    .bar i {
+      display: block;
+      height: 6px;
+      background: #587fc9;
+      border-radius: 8px;
+    }
+    aside {
+      padding: 20px;
+    }
+    aside p {
+      font-size: 14px;
+    }
+    aside h3 {
+      margin: 18px 0 6px;
+    }
+    .guide {
+      background: #f2f5fa;
+      padding: 14px;
+      border-radius: 8px;
+      margin-top: 16px;
+    }
+    code {
+      font:
+        13px/1.8 ui-monospace,
+        monospace;
+      overflow-wrap: anywhere;
+    }
+    .page {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 7px 0;
+    }
+    .page b {
+      color: #526582;
+      font-weight: 500;
+    }
+    details {
+      margin-top: 15px;
+      font-size: 13px;
+      color: #526582;
+    }
+    summary {
+      cursor: pointer;
+    }
+    footer {
+      margin: 20px 0 40px;
+    }
+    #status {
+      color: #cee1f5;
+      font-size: 12px;
+    }
+    #empty {
+      padding: 22px;
+    }
+    #refresh {
+      color: #2454a3;
+      font-weight: 600;
+    }
+    @media (max-width: 1050px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    @media (max-width: 600px) {
+      .card,
+      .head {
+        padding: 12px;
+      }
+      .grid {
+        gap: 8px;
+      }
+      .number {
+        font-size: 24px;
+      }
+      .title {
+        margin: 18px 0;
+      }
+      .flex {
+        gap: 6px;
+      }
+      nav {
+        padding-block: 12px;
+        gap: 4px;
+      }
+      td,
+      th {
+        padding: 11px;
+      }
+      .bar {
+        display: none;
+      }
+      select {
+        max-width: 68vw;
+      }
+      #status {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <strong
+        ><i class="logo"></i>Intelligence in Production
+        <span> &nbsp; / &nbsp; 001 &nbsp; Detect</span></strong
+      ><span id="status" role="status">Connecting to MLflow…</span>
+    </nav>
+  </header>
+  <main>
+    <div class="title">
+      <div>
+        <h1>RAG request monitor</h1>
+        <p class="muted" id="scope">
+          Local demonstration · No customer traffic
+        </p>
+      </div>
+      <div class="flex">
+        <select id="batch" aria-label="Select a batch"></select
+        ><button id="refresh">Refresh</button>
+      </div>
+    </div>
+    <div id="empty" class="panel" hidden>
+      No requests yet. Run a local probe or import a FinanceBench run.
+    </div>
+    <section id="content" hidden>
+      <div class="line muted">
+        <span id="config"></span><span id="counts"></span>
+      </div>
+      <div class="grid" id="cards"></div>
+      <div class="layout">
+        <section class="panel">
+          <div class="line head">
+            <h2 id="heading">Requests</h2>
+            <button id="clear">Show all</button>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Request</th>
+                  <th>Asked FY</th>
+                  <th>Filing years</th>
+                  <th>Outcome</th>
+                  <th>Latency</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <p class="head muted" id="foot"></p>
+        </section>
+        <aside class="panel" id="detail" aria-live="polite"></aside>
+      </div>
+      <footer>
+        Source · MLflow Tracking / Detect-3M-v1 &nbsp; · &nbsp; Fiscal year
+        checks use filing metadata. A flag prompts review and cannot establish
+        factual accuracy. No reference labels enter these checks.
+      </footer>
+    </section>
+  </main>
+  <script>
+    const snapshot = null;
+    const $ = (id) => document.getElementById(id);
+    let batches = [],
+      filter = "",
+      selected = "",
+      busy = false;
+    const esc = (x) =>
+      String(x).replace(
+        /[&<>"']/g,
+        (c) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[c],
+      );
+    const fmt = (ms) => (ms / 1000).toFixed(1) + " s";
+    const pct = (n, d) => (d ? Math.round((100 * n) / d) + "%" : "—");
+    const state = (m) =>
+      m.failed
+        ? "failed"
+        : m.refusal
+          ? "refusal"
+          : m.review
+            ? "review"
+            : "answered";
+    const labels = {
+      failed: "Failed",
+      refusal: "Abstained",
+      review: "Review",
+      answered: "Answered",
+    };
+    const badge = (m) =>
+      '<span class="tag ' + state(m) + '">' + labels[state(m)] + "</span>";
+    const key = (e) => esc(e.case.replace("financebench_id_", "#"));
+    function render() {
+      const b = batches.find((b) => b.id === $("batch").value);
+      if (!b) return;
+      const s = b.summary,
+        first = b.events[0],
+        bench = first.source === "benchmark";
+      $("scope").textContent =
+        (bench
+          ? "FinanceBench · Development replay"
+          : "Local operator probes · UTC day") +
+        " · 3M annual reports · No customer traffic";
+      $("config").textContent =
+        first.model +
+        "   /   BM25 · top " +
+        first.k +
+        "   /   " +
+        s.attempts +
+        (bench ? " of 5 requests" : " requests");
+      $("counts").textContent =
+        "Year checks " +
+        s.checked +
+        "/" +
+        s.attempts +
+        "   ·   p95 " +
+        fmt(s.p95_ms);
+      const cards = [
+        ["review", "Review first", s.review, "Answered with a filing-year gap"],
+        [
+          "period_gap",
+          "Filing-year gaps",
+          pct(s.gaps, s.checked),
+          s.gaps + " of " + s.checked + " checked requests",
+        ],
+        [
+          "refusal",
+          "Abstentions",
+          pct(s.refusals, s.completed),
+          s.refusals + " of " + s.completed + " completed",
+        ],
+        [
+          "failed",
+          "Request failures",
+          pct(s.failed, s.attempts),
+          s.failed + " of " + s.attempts + " attempts",
+        ],
+      ];
+      $("cards").innerHTML = cards
+        .map(
+          ([id, name, v, sub]) =>
+            `<button class="card ${filter === id ? "active" : ""}" aria-pressed="${filter === id}" data-id="${id}">${name}<span class="number" style="color:${id === "review" && v ? "#a44a07" : "inherit"}">${v}</span><span class="sub">${sub}</span></button>`,
+        )
+        .join("");
+      for (const c of $("cards").children)
+        c.onclick = () => {
+          filter = filter === c.dataset.id ? "" : c.dataset.id;
+          selected = "";
+          render();
+        };
+      const rows = b.events.filter((e) => !filter || e.metrics[filter]);
+      const current =
+        rows.find((e) => e.id === selected) ||
+        rows.find((e) => e.metrics.review) ||
+        rows[0];
+      selected = current?.id || "";
+      $("heading").textContent =
+        (cards.find((c) => c[0] === filter)?.[1] || "All requests") +
+        " · " +
+        rows.length;
+      const max = Math.max(...b.events.map((e) => e.metrics.latency_ms), 1);
+      $("rows").innerHTML = rows
+        .map(
+          (e) =>
+            `<tr class="${e.id === selected ? "chosen" : ""}"><td><button>${key(e)}</button></td><td>${esc(e.year)}</td><td>${esc(
+              e.pages
+                .split(", ")
+                .map((p) => p.split("_")[1])
+                .join(" · ") || "—",
+            )}</td><td>${badge(e.metrics)}</td><td>${fmt(e.metrics.latency_ms)}<span class="bar"><i style="width:${(100 * e.metrics.latency_ms) / max}%"></i></span></td></tr>`,
+        )
+        .join("");
+      Array.from($("rows").children).forEach(
+        (tr, i) =>
+          (tr.onclick = () => {
+            selected = rows[i].id;
+            render();
+          }),
+      );
+      $("foot").textContent = rows.length
+        ? "Select a request to inspect the supplied pages. Bars show latency relative to the slowest request in this batch."
+        : "No matching requests. Select Show all to clear the filter.";
+      detail(current);
+    }
+    function detail(e) {
+      if (!e) {
+        $("detail").textContent = "No request selected.";
+        return;
+      }
+      const m = e.metrics;
+      const guide = m.failed
+        ? "Inspect the generator health and exception before retrying."
+        : m.review
+          ? "Check the requested period against the original filing. Verify the explanation before anyone relies on it."
+          : m.refusal
+            ? "Check whether the question was answerable from the original filing. Record an avoidable refusal separately from a safe one."
+            : "Sample this answer for independent review. A matching filing year does not guarantee support.";
+      $("detail").innerHTML =
+        `<div class="line"><h2>Request ${key(e)}</h2>${badge(m)}</div>
+ <h3>Selected pages</h3>${
+   e.pages
+     ? e.pages
+         .split(", ")
+         .map(
+           (p, i) =>
+             `<div class="page"><b>${i + 1}</b><code>${esc(p)}</code></div>`,
+         )
+         .join("")
+     : "None"
+ }
+ <p class="muted">${m.period_checked ? (m.period_gap ? "No filing matches FY" + esc(e.year) : "Matching fiscal year present") : "Year check unavailable"}</p>
+ <div class="guide"><strong>Next check</strong><p>${guide}</p></div>
+ <details><summary>MLflow run details</summary>Batch<br><code>${esc(e.batch)}</code><br>Request run<br><code>${esc(e.id)}<br>${esc(e.timestamp)}<br>${esc(e.model)} · K=${esc(e.k)}<br>${esc(e.error)}</code></details>`;
+    }
+    async function load() {
+      if (busy) return;
+      busy = true;
+      try {
+        if (snapshot) {
+          batches = snapshot;
+          $("refresh").hidden = true;
+        } else {
+          const resp = await fetch("/api/batches", { cache: "no-store" });
+          if (!resp.ok) throw Error();
+          batches = await resp.json();
+        }
+        const old = $("batch").value;
+        $("batch").replaceChildren(
+          ...batches.map(
+            (b) =>
+              new Option(
+                (b.events[0].source === "benchmark"
+                  ? "Replay · " + b.id.slice(0, 8)
+                  : b.id) +
+                  " · " +
+                  b.events[0].timestamp.slice(11, 16) +
+                  " UTC",
+                b.id,
+              ),
+          ),
+        );
+        const preferred =
+          batches.find((b) => b.id === old) ||
+          batches.find((b) => b.events[0].source === "benchmark") ||
+          batches[0];
+        if (preferred) $("batch").value = preferred.id;
+        $("empty").hidden = !!batches.length;
+        $("content").hidden = !batches.length;
+        render();
+        $("status").textContent = snapshot
+          ? "MLflow snapshot · Offline"
+          : "MLflow connected   ·   Updated " + new Date().toLocaleTimeString();
+      } catch {
+        $("status").textContent = "Refresh failed · Display may be stale";
+      } finally {
+        busy = false;
+      }
+    }
+    $("batch").onchange = () => {
+      selected = filter = "";
+      render();
+    };
+    $("clear").onclick = () => {
+      selected = filter = "";
+      render();
+    };
+    $("refresh").onclick = load;
+    load();
+    if (!snapshot)
+      setInterval(() => {
+        if (!document.querySelector("details[open]")) load();
+      }, 30000);
+  </script>
+</html>

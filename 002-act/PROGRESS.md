@@ -11,6 +11,7 @@
 - Reframed Deep Dive #002 around diagnosing RAG failures. The next step is to audit the original 3M sources and replay with verified evidence. Setup and ingestion reproduced 412 pages. Lint, formatting and all four tests passed. No new benchmark results.
 - Aligned the README with the six experiments in PLAN.md and marked the five-question baseline as the reproducible portion. Ingestion produced 412 pages. Lint, formatting and four tests passed.
 - Split the series into #001 Detect and #002 Act. Shared root commands remain in place. All six tests, lint, formatting and Compose validation passed. Ingestion produced 412 pages, the dry run prepared five requests and the saved baseline passed its ranking audit.
+- Reorganized the [intervention plan](PLAN.md) around the Detect handoff. Preserved the six comparisons and development protocol. Run `e0ebbd9919ca4d2f95d6b632ebf4a041` passed the ranking audit. Request #01226 is the first replay case. No intervention has been evaluated. Shared validation passed with 16 tests, lint and formatting.
 
 ## Next
 

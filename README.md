@@ -4,9 +4,10 @@ A financial assistant answered a question about 2022 using two pages from 2018. 
 
 ## [#001 · HOW DO YOU KNOW YOUR RAG SYSTEM IS FAILING IN PRODUCTION?](001-detect/README.md)
 
-**Detect** failures without a prebuilt gold dataset. Learn what telemetry can establish, how to audit both flagged and unflagged tasks, and how to estimate error rates. The [research plan](001-detect/PLAN.md) includes a hypothetical audit you can run today.
+**Detect** failures without a prebuilt gold dataset. Learn what telemetry can establish, how to audit both flagged and unflagged tasks, and how to estimate error rates. The [eight-step plan](001-detect/PLAN.md) walks through signal selection and the [MLflow dashboard](001-detect/README.md#run-the-dashboard) shows real local RAG requests. Try the separate synthetic selection and sampling exercises below.
 
 ```bash
+python3 001-detect/select_metrics.py --budget 3
 python3 001-detect/audit_example.py
 ```
 
